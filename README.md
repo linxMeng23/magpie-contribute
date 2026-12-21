@@ -1,52 +1,43 @@
-# Magpie 社区贡献指南
+# Magpie Contribute
 
-怎样让 [yetone/magpie](https://github.com/yetone/magpie) 的维护者愿意试你的补丁，并把它带进 `main`？
+把一个 [Magpie](https://github.com/yetone/magpie) 问题交给编程 AI，拿到一份自己能检查、维护者能复验的补丁。这份中文指南由社区独立维护。
 
-**第一次贡献，优先找维护者已经说清预期、最新主线仍有缺口、你能亲手复现的问题。** 把触发条件写进测试，再证明错误实现会让测试失败。投稿时给出一笔能单独取用的提交，让评审者拿到同一份代码就能重跑。
+[给 AI 的执行说明](SKILL.md) · [按场景复制提示词](prompts/contribute.md) · [投稿与评审回复](docs/submission.md) · [参与维护本指南](CONTRIBUTING.md)
 
-[读评审案例](docs/reviews.md) · [复制 AI 提示词](prompts/contribute.md) · [写投稿与跟进](docs/submission.md) · [看已采纳的修复](docs/claude-signin.md) · [核对样本](evidence/README.md)
+## 直接交给 AI
 
-> 社区独立整理 · 2026-12-21 核对。文中“维护者回复”指 GitHub 上 `yetone` 账号发布的评论。项目在 [LESSONS.md](https://github.com/yetone/magpie/blob/main/LESSONS.md) 中介绍了 AI 参与评审的方式。下文的选题顺序来自案例分析。
+复制下面这段话，填好最后一行，交给能读取 GitHub、操作本地仓库和运行测试的编程助手。默认做到本地提交。若已确认目标仓库接受 PR，可直接使用[从修复到开 PR 的提示词](prompts/contribute.md#从修复到开-pr)。
 
-## 先决定把补丁交到哪里
+```text
+请按 https://github.com/linxMeng23/magpie-contribute/blob/main/SKILL.md 工作。
+先确认问题在最新上游仍然存在，检查已有补丁。条件成立后，只修这一项，
+交付本地提交、可复跑的验证结果和投稿草稿。不要推送或发消息。
+我的目标是 <具体 Issue、评审评论链接，或复现步骤与预期结果>。
+```
 
-主仓当前的 PR 权限是 `collaborators_only`。普通贡献者依然可以通过 Fork 让代码进入主线，维护者可以直接取用提交，或移植修复并注明共同作者。[主仓社区说明](https://github.com/yetone/magpie/blob/main/README.zh-CN.md#社区) · [贡献与署名规则](https://github.com/yetone/magpie/blob/main/docs/contributors.md#credit-what-a-reporter-gave)
+助手打不开 GitHub 页面时，可附上 [SKILL.md 原文](https://raw.githubusercontent.com/linxMeng23/magpie-contribute/main/SKILL.md)、上游源码和讨论记录。没有指定目标时，先明确问题，避免 AI 自行挑选案例投稿。
 
-| 当前情况 | 最合适的下一步 |
+已经有了线索或补丁？直接[核实问题](prompts/contribute.md#核实一条线索)、[复审提交](prompts/contribute.md#复审已有补丁)、[授权投稿](prompts/contribute.md#按权限投稿)或[回应评审](prompts/contribute.md#回应评审)。
+
+## 收到补丁后，检查三件事
+
+| 要回答的问题 | 可以核对的证据 |
 | --- | --- |
-| 主程序有问题，尚无对应讨论 | 按 README 去 [Discord](https://discord.gg/vGSnD3ZKQF) 给出版本、复现步骤和期望结果。涉及产品取舍时先确认方向。 |
-| 已有对应 Issue，手里有可复验的修复 | 在自己的 Fork 推送独立分支，在原讨论贴一次固定提交、分支和验证结果。看 [#10913 的提交方式](https://github.com/yetone/magpie/issues/10913)。 |
-| 属于现有社区插件 | 读[插件仓规则](https://github.com/magpie-community/plugins)，对现有包按该仓权限开 PR。先查 [AGENTS.md](https://github.com/yetone/magpie/blob/main/AGENTS.md) 确认代码实际运行在哪一侧。 |
-| 同时涉及宿主和插件 | 两边分别提交，相互链接，写清兼容关系。[主仓 #10965](https://github.com/yetone/magpie/issues/10965) 与 [插件 PR #2811](https://github.com/magpie-community/plugins/pull/2811) 是一组已落地的范例。 |
+| 还需要改吗？ | 上游基线 SHA、维护者确认的预期、最近的相关提交和其他人已给出的方案。已有等效修复时，到这里结束。 |
+| 修对了吗？ | 同一条命令在修复前出现预期的断言失败，修复后通过。再给一个相近输入，证明原本正确的行为仍在。纯补测时，在临时副本中重现错误。 |
+| 别人能复验吗？ | 一笔范围清楚的提交，正文含测试名、实际命令、结果和未测项。投稿时给固定提交链接和最短复现步骤。 |
 
-## 哪些补丁值得优先做
+在 [ManTouMT 的搜索去重修复](https://github.com/yetone/magpie/issues/10770)中，`/docs/a%2Fb` 与 `/docs/a/b` 可以指向两份文档，应同时保留。`%2f` 和 `%2F` 只是大小写不同，仍要去重。[维护者临时撤去修复](https://github.com/yetone/magpie/commit/edf9e7c72c08512d975e18fab5b8952009a345cd)后，两项测试都失败，恢复补丁后通过。[该修复已发布](https://github.com/yetone/magpie/issues/10770#issuecomment-7869313108)。可以用它[试跑一次只读核查](prompts/contribute.md#用已完成的案例试跑)。
 
-| 优先考虑 | 最能帮助评审的一条证据 | 案例 |
-| --- | --- | --- |
-| 评审明确点名的遗漏 | 刻意破坏一个条件，旧测试全过，新测试准确报错 | [#1358](https://github.com/yetone/magpie/issues/1358#issuecomment-6071063232) |
-| 误判、数据丢失、用户设置被覆盖 | 一对相近输入，证明错误情形被修复、合法情形保留 | [#10972](https://github.com/yetone/magpie/issues/10972#issuecomment-7904678202) · [#10785](https://github.com/yetone/magpie/issues/10785#issuecomment-7869698239) |
-| 能量化的界面或性能回归 | 同一屏宽、语言或负载下的前后对照，以及能自动失败的断言 | [#10828](https://github.com/yetone/magpie/issues/10828#issuecomment-7880027450) · [#1328](https://github.com/yetone/magpie/pull/1328#issuecomment-6065830729) |
+## 补丁交到哪里
 
-**先讨论再开工的改动**包括新增聚合服务、工作流、新依赖、系统信任和 `site/`。维护者可能需要先确认产品方向或额外风险，即使代码和测试已经通过初审。[#1333](https://github.com/yetone/magpie/pull/1333#issuecomment-6063428124) · [#10789](https://github.com/yetone/magpie/issues/10789#issuecomment-7868813030)
+**截至 2026-12-21，`yetone/magpie` 仅允许协作者创建 PR。** 投稿当天先查目标仓库的规则和账号权限。
 
-历史样本中，23 个已合并 PR 改动文件数的中位数为 4，15 个 GitHub 标为关闭未合并的 PR 为 3。两组都改过测试文件。评审具体看的是**测试能否发现错误、改动范围是否正确，以及主线是否已经解决了它**。例如两份正确的分页修复，较早的 [#1324](https://github.com/yetone/magpie/pull/1324) 合入后，[#1335](https://github.com/yetone/magpie/pull/1335#issuecomment-6063664634) 就重复了。[样本与局限](evidence/README.md)
+- **主程序**　新问题按[主仓说明](https://github.com/yetone/magpie/blob/main/README.zh-CN.md#社区)去 Discord 讨论。已有直接相关的 Issue 且适合补充时，可在原帖附上 Fork 分支、固定提交和验证结果。[上游说明了如何取用和署名](https://github.com/yetone/magpie/blob/main/docs/contributors.md#credit-what-a-reporter-gave)。
+- **现有社区插件**　确认运行的是哪个包，按 [magpie-community/plugins 的规则](https://github.com/magpie-community/plugins#checking-a-package)测试。仓库和账号均允许时，向该仓库开 PR。
 
-## 从一个问题走到一笔上游提交
+## 从评审记录学习
 
-1. **找证据。** 读讨论最后几条评论，用报错、函数名、测试名搜已关闭的 PR、Issue 和最新提交。有人贴过分支时，先验证它还缺什么。
-2. **让 AI 复现。** 写清触发条件、错误结果、正确结果和一个必须保留的相邻行为。让 AI 先交出失败断言，再写最小修复。[直接复制提示词](prompts/contribute.md)
-3. **自己看一次 diff。** 检查有没有删旧测试、碰真实配置、改动无关文件。将命令、失败原文、通过结果和未测项目写进提交正文。[验收标准](https://github.com/yetone/magpie/blob/main/docs/code-standards.md#acceptance-criteria)
-4. **交给维护者复验。** 再查一次上游，记录最终基线和分支 SHA，在对应讨论给出一条具体请求。评审后沿用原线程更新。[中英文模板](docs/submission.md)
-5. **核对结果。** 找到上游提交，检查实际差异、作者或共同作者和发布版本。遇到“已在本地试合”，继续看评审结论。[如何识别采纳](docs/submission.md#判断进度)
-
-## 怎样让对方容易回复
-
-维护者打开消息后，最好能立刻回答三个问题。**我怎样触发它？怎样判断修对了？我要看哪一笔提交？** 用一行说明用户影响，给一条最能区分新旧行为的失败断言，附固定 SHA，最后请对方确认一个具体边界。代码有更新时，在原线程给出新 SHA 和本轮验证结果。
-
-近期检索到的 45 条正文含 “fix branch” 的 Issue 中，有 20 条收到了 `yetone` 账号的回复，其中 18 条来自同一位发帖者。这里能观察到评审怎样发生，样本过于集中，难以估计新手获回复的概率。[45 条记录](evidence/README.md#现在的-issue-投稿)
-
-## 从 Fork 到发布 · is-pan 的登录状态修复
-
-Claude 账号重新登录成功，界面却仍提示需要登录。贡献者 is-pan 对比两个 API 的返回值，定位到用量缓存保留了旧错误，再用三项测试覆盖重新登录、旧请求晚返回和额度保留。yetone 复验后保留贡献者署名，合入主线并发布 v0.1.6949。
-
-[案例拆解](docs/claude-signin.md) · [原始投稿](https://github.com/yetone/magpie/issues/10913) · [维护者回复](https://github.com/yetone/magpie/issues/10913#issuecomment-7890879757) · [上游提交](https://github.com/yetone/magpie/commit/172a0decf938b49634e2994b24096bf09a0a995d)
+- [同一位作者，为什么一份修复被判重复、另一份获准合入？](docs/reviews.md#从重复修复到合入) 追踪一条评审意见如何变成补丁，再由另一位贡献者补齐测试。
+- [一次登录成功后，界面为什么仍报错？](docs/claude-signin.md) 看 is-pan 如何定位、验证、提交，直到维护者确认发布。
+- [39 个历史 PR 与 45 条 Issue](evidence/README.md) 提供原始链接、筛选方法和局限。案例用于学习评审方法，均不作为待认领任务。

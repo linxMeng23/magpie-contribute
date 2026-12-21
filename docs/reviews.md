@@ -4,15 +4,36 @@
 
 以下案例按评审时需要做的决定归类。维护者明确写下的要求见[贡献规则](https://github.com/yetone/magpie/blob/main/docs/contributors.md)与[评审标准](https://github.com/yetone/magpie/blob/main/docs/code-standards.md#reviewing-a-pr)。每组末尾的做法是从公开记录中归纳的建议。
 
-## 先选一个仍然需要解决的问题
+## 从重复修复到合入
 
-### 同一个作者，第一次重复，第二次合入
+### 第一次，确认仍未解决的现象
 
-在 [#1317](https://github.com/yetone/magpie/pull/1317#issuecomment-6060809867)，维护者把贡献者的测试放回不同版本。旧版本复现了“后台读取后额度卡为空”，最新主线已经能通过，而且覆盖了重启后的回退。评审最后留下了另一个问题，没人打开 Usage 页面时，后台读取仍不会写额度历史。
+charan-rathore 在 [#1317](https://github.com/yetone/magpie/pull/1317#issuecomment-6060809867) 修复了后台读取后**额度卡片为空**的问题。维护者把新测试分别放回旧版本和当时的主线。旧版确实失败，主线已经通过，主线的修复还覆盖了重启后的回退。
 
-贡献者把剩余问题做成 [#1318](https://github.com/yetone/magpie/pull/1318)。复审先确认同一批只写一次、写入不会阻塞请求，又发现后台任务能活到测试结束之后。补上生命周期管理以后，维护者复验并合入。[中途评审](https://github.com/yetone/magpie/pull/1318#issuecomment-6063618070) · [合入结论](https://github.com/yetone/magpie/pull/1318#issuecomment-6064589170)
+同一条评审点出了另一种用户影响。**从不打开 Usage 页的无界面实例，额度历史仍是空的。** 维护者欢迎一个能在最新主线上失败的测试。作者把这条独立需求做成了 [#1318](https://github.com/yetone/magpie/pull/1318)。
 
-**怎么用**　读到 follow-up 时，把“已解决什么”和“哪条路径还缺行为”写成两句话。用最新主线验证第二句。搜同一关键词的已关 PR 和评论，尤其是别人留下的分支。开工和发帖前各做一次。[#1324](https://github.com/yetone/magpie/pull/1324#issuecomment-6063578137) 和 [#1335](https://github.com/yetone/magpie/pull/1335#issuecomment-6063664634) 两份分页修复都正确，后者因重复被关闭。
+### 第二次，跟着反例修了两轮
+
+| 受审提交 | 评审发现 | 作者如何回应 |
+| --- | --- | --- |
+| `080a832b` | [多账号会重复写整份历史文件，慢磁盘还会阻塞请求。](https://github.com/yetone/magpie/pull/1318#issuecomment-6061759034) | [作者测出](https://github.com/yetone/magpie/pull/1318#issuecomment-6061888951)两个账号写两次，阻塞写入后请求超过两秒仍未返回。改成一批写一次，先尝试在后台写。 |
+| `d7091881` | [三个新测试都通过，整个 provider 包却连跑三次都失败。](https://github.com/yetone/magpie/pull/1318#issuecomment-6063618070) 后台任务在测试结束后还会写临时目录。 | [作者说明本机没有复现相同的三次失败](https://github.com/yetone/magpie/pull/1318#issuecomment-6064092851)，根据日志把写入移到所有读取完成、等待者获释之后，同步写一次。 |
+
+[最终评审](https://github.com/yetone/magpie/pull/1318#issuecomment-6064589170)里，维护者在 `beccb9af` 上连续四次运行 provider 包的竞态测试，全部通过。全量 44 个包通过后，补丁获准合入。
+
+### 合入后，另一个贡献者补上测试遗漏
+
+维护者在 [#1358](https://github.com/yetone/magpie/issues/1358) 指出，旧测试里的第二个请求到达时，数据已经进入缓存。即使写盘阻塞了正在等读取的请求，旧测试仍然会通过。
+
+[ggbdpq 的补丁](https://github.com/yetone/magpie/issues/1358#issuecomment-6070820973)让第二个请求在第一个请求还没读完时加入。卡住第一次历史写入，两名调用者中应有一人能在三秒内返回。谁先返回都可以。
+
+[维护者把写入临时挪回错误的位置](https://github.com/yetone/magpie/issues/1358#issuecomment-6071063232)，旧测试仍通过，新测试五次都报 `both callers held by one history write`。正确实现下，新测试带 `-race` 连跑十次通过。维护者也指出固定等待 250 毫秒仍可能错过这个时序。[补丁保留了原作者署名，随 v0.1.1129 发布](https://github.com/yetone/magpie/issues/1358#issuecomment-6071492905)。
+
+**可以照做的三件事**
+
+1. 把已解决的现象与仍然存在的现象分开。开工和投稿前各查一次主线、已关闭的 PR 和评论里的分支。[#1324](https://github.com/yetone/magpie/pull/1324#issuecomment-6063578137) 与 [#1335](https://github.com/yetone/magpie/pull/1335#issuecomment-6063664634) 就是两份正确的分页修复，后者因重复关闭。
+2. 收到反例后，先在已评审提交上测出具体数值。修完再跑整个包，尤其留意临时目录、全局状态和异步任务。
+3. 设计并发测试时，明确哪个请求已经开始、哪个动作必须等待。能用同步事件确认先后顺序时，优先用事件，保留超时来报告失败。
 
 ## 把错误情形和合法情形放在一起
 
@@ -31,7 +52,7 @@
 
 **怎么用**　给 AI 同时提供“必须改变”和“必须保持”的输入。要求它找齐使用同一规则的入口，并解释为什么每处修改都必要。
 
-### 最近的同类修复
+### 当输入不受支持时，账号还能用吗？
 
 [#10972](https://github.com/yetone/magpie/issues/10972) 把两种看起来很像的拒绝分开。某个模型不接受音频输入时，账号仍可能正常处理文本。误判为账号不提供这个模型，会令该账号在后续请求中被排除。投稿者给了脱敏错误、复现链路、修复分支和保留真实“模型不存在”错误的对照。维护者确认回归测试在旧版失败，跑过竞态和跨平台检查，保留作者合入并发布。[复验与发布](https://github.com/yetone/magpie/issues/10972#issuecomment-7904678202) · [上游提交](https://github.com/yetone/magpie/commit/90e7d3dd053a0132009fd292b3adbe9ebfb98077)
 
@@ -39,7 +60,6 @@
 
 | 贡献类型 | 评审实际检查了什么 | 可以照做的部分 |
 | --- | --- | --- |
-| 并发回归 [#1358](https://github.com/yetone/magpie/issues/1358#issuecomment-6071063232) | 把写入挪回会阻塞等待者的位置，旧测试仍通过，新测试 5 次全失败 | 用同步事件控制先后顺序，验证用户能感知的等待行为 |
 | GUI [#10828](https://github.com/yetone/magpie/issues/10828) | 还原旧 CSS 后边距断言失败。维护者验证了两种浏览器的 40 个用例。[回复](https://github.com/yetone/magpie/issues/10828#issuecomment-7880027450) | 给出空状态、屏宽、文字大小、边距下限和前后截图。作者也写明了全仓测试超时 |
 | 缓存 [#10913](https://github.com/yetone/magpie/issues/10913) | 同一账号重新登录后，两个 API 仍给出不一致的状态。维护者复验旧版失败、修复后通过并跑了整个 provider 包的竞态测试。[回复](https://github.com/yetone/magpie/issues/10913#issuecomment-7890879757) | 用两个观测点缩小范围，覆盖旧请求晚返回和保留历史数据 |
 | 性能 [#1328](https://github.com/yetone/magpie/pull/1328#issuecomment-6063617478) | 首版解决过期读取，却让正常追加重新解析全部历史。作者用 4,000 行与 10 行的差值说明额外分配从 32,428 次降到 165 次。[修订说明](https://github.com/yetone/magpie/pull/1328#issuecomment-6065830729) · [复审](https://github.com/yetone/magpie/pull/1328#issuecomment-6066773023) | 保持负载一致，分别测极端输入和日常使用路径，列明平台限制 |

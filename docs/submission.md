@@ -1,117 +1,133 @@
-# 修好以后，怎样让维护者容易复验和回复
+# 从本地提交到上游采纳
 
-[返回首页](../README.md) · [评审案例](reviews.md) · [AI 提示词](../prompts/contribute.md)
+[返回首页](../README.md) · [交给 AI 投稿](../prompts/contribute.md#按权限投稿) · [评审案例](reviews.md)
 
-维护者最容易回答的是一个具体问题。例如“重新导入同一份凭据时，之前的登录错误应该保留吗？” 让对方第一屏就能看到触发动作、一个可重做的验证和一个固定提交。详细日志留在 commit 正文，公开内容先脱敏。[登录状态修复案例](claude-signin.md)
+评审者需要知道怎样触发问题、修复保留了什么行为、哪条测试可以验证。把这些信息放在第一屏，把完整验证记录放进提交正文。
 
 ## 先判断投稿位置
 
-1. 查项目今天的 [README](https://github.com/yetone/magpie/blob/main/README.zh-CN.md#社区) 和 [贡献规则](https://github.com/yetone/magpie/blob/main/docs/contributors.md#credit-what-a-reporter-gave)。可用 `gh api repos/yetone/magpie --jq .pull_request_creation_policy` 查 PR 权限。
-2. 已有直接相关的讨论时，先读到最后一条。若维护者指定了跟进 Issue，按他的指向回复。原问题已关闭时，只有明确相关且确有新增证据才值得补充，并交代原功能已完成、此次补的具体内容。新问题按 README 去 [Discord](https://discord.gg/vGSnD3ZKQF)。
-3. 修复属于主仓且只允许协作者开 PR 时，在自己的 Fork 提供独立分支。现有社区插件按[该仓规则](https://github.com/magpie-community/plugins)提交。个人独立插件参见[外部插件收录方式](https://github.com/magpie-community/plugins#a-plugin-from-your-own-repository)。
-4. 同一件事保留一条讨论线。把能复现实验的新信息集中到那里。不要用新 Issue、批量 @ 或跨频道重复消息催审。
+[spongehah 的一次跨仓修复](https://github.com/magpie-community/plugins/pull/2811)展示了两种投稿方式。社区插件 `agy-cli` 支持并行登录后，主程序也要能单独取消每个登录会话。作者向插件仓开了 PR。维护者[在评审里明确请他把主程序的改动放到个人 Fork](https://github.com/magpie-community/plugins/pull/2811#issuecomment-7902397245)。[主仓后续回复](https://github.com/yetone/magpie/issues/10965#issuecomment-7903733819)确认两边都已发布。
 
-## 提交前的最后五分钟
+| 目标 | 投稿方式 |
+| --- | --- |
+| 已有社区插件，允许开 PR | 先读[插件仓说明](https://github.com/magpie-community/plugins#checking-a-package)和包文档，向实际提供该功能的包提交。说明兼容的宿主版本。个人独立插件另见[外部插件说明](https://github.com/magpie-community/plugins#a-plugin-from-your-own-repository)。 |
+| 主仓，只有协作者可开 PR | 优先按维护者指定的线程回复。已有直接相关的 Issue 且确有新增证据时，提供个人 Fork 的固定提交与分支。[署名规则](https://github.com/yetone/magpie/blob/main/docs/contributors.md#credit-what-a-reporter-gave) |
+| 主仓，尚无对应讨论 | 按[主仓社区说明](https://github.com/yetone/magpie/blob/main/README.zh-CN.md#社区)去 Discord，先交代版本、最小复现和预期依据。产品取舍先确认方向。 |
 
-下例假定 `upstream` 指向主仓，`origin` 指向个人 Fork，当前分支只有这次贡献。先从仓库根目录核实远端。示例以 Bash 和主仓 `main` 为准。
+用 `gh api repos/yetone/magpie --jq .pull_request_creation_policy` 查询仓库设置，另查自己的权限和最新 README。缺字段或请求失败时，先核实。使用 AI 时，推送、开 PR、留言都以实际授权为准。
+
+## 核对最终差异
+
+以下示例假定 `upstream` 指向目标仓库，`origin` 指向自己的 Fork，默认分支为 `main`。先检查远端和工作区，再从仓库根目录执行。
 
 ```bash
 git remote -v
 git status --short --branch
 git fetch upstream main
-git log -5 --oneline upstream/main
-git log --oneline HEAD..upstream/main -- internal/provider/signin.go internal/provider/subscription_usage.go
+git log --oneline HEAD..upstream/main -10
+git log --oneline upstream/main..HEAD
 git diff --stat upstream/main...HEAD
 git diff --check upstream/main...HEAD
-git show --stat HEAD
 git log -1 --format=%B
 ```
 
-把示例路径换成实际文件，并搜索整个仓库中相关报错、函数和测试名。如果上游已处理该问题，验证剩余差异。若上游改到了相同路径，先整合并重测。提交后只要改过代码，就标注新的测试对象。补丁能应用和测试实际通过要分别记录。
+完整查看 `git diff upstream/main...HEAD`，确认工作区无遗漏，基线到当前提交之间只有本次改动。按函数名、测试名和症状复查上游。若已有等效修复，停止重复投稿。需要更新基线时整合后重测，任何一次测试都要能对应到当时的版本。
 
-**提交正文可以这样写。** 保留真实命令和输出，去掉无关项，提交前替换括号内的文字。
+## 写提交正文
+
+[主仓提交规范](https://github.com/yetone/magpie/blob/main/docs/code-standards.md#commits)要求把验证留在提交里。以下为英文骨架。填入真实输出，测试补缺改写为“临时破坏了什么，旧用例和新用例分别怎样表现”。
 
 ```text
-<area>: <observable result> (#<issue>)
+<area>: <observable change> (#<issue>)
 
-<Trigger and symptom. Why it happened. The behavior preserved next to it.>
+<Trigger, root cause and behavior preserved.>
 
-Verified on <base SHA>, <OS/arch>, <toolchain>, isolated test environment.
-- Before: <test and command> failed with "<exact assertion>".
-- After: <same command and result>.
-- Control: <neighboring case or deliberate break and result>.
-- Other checks: <package, race, vet, build or browser results>.
-- Not run: <specific gap and reason>.
+Verified on <tested base SHA>, <OS/arch>, <toolchain>.
+- On the baseline, <command> failed with <actual assertion>.
+- With the fix, the same command <result>.
+- For <nearby input>, <observed result>.
+- I also ran <package, race, vet, build or browser checks and results>.
+- I could not run <scope> because <reason>.
 ```
 
-上游要求[把验证记在提交正文](https://github.com/yetone/magpie/blob/main/docs/code-standards.md#commits)。对纯测试贡献，把 Before 换成“临时破坏哪一项行为、旧测试为何漏掉、新用例报什么错”。最终 SHA 在提交生成后取得，写进投稿消息。
+不要把维护者后续跑出的结果写成自己跑过的结果。[插件 PR #2811](https://github.com/magpie-community/plugins/pull/2811) 写明作者在 Bun 1.3.4 上遇到超时，并对照了基线。维护者在 Bun 1.4.2 下跑完 116 项测试。两个环境的记录各有用处。
 
 ## 推送和生成链接
 
-以下示例使用已登录的 GitHub CLI 核对个人 Fork 地址，适用于仓库名为 `magpie` 的 GitHub.com Fork。获准推送后使用。分支名新建时建议使用简短英文，例如 `fix/claude-signin-usage`。如果远端已有同名分支，先核对其历史。
+确定要发布的 SHA 与分支，核对 `git remote get-url --push --all origin`，确保只有自己的 Fork。检查同名远端分支，使用独立贡献分支。获得推送授权后，在该分支执行 `git push -u origin HEAD`。不要强推。
+
+下面的 Bash 片段只读取本地 Git 和 GitHub 信息。适用于 GitHub.com 上与上游同名的个人 Fork、`upstream/main` 和常规英文分支名。使用已登录的 GitHub CLI。若为现有社区插件，请将 `upstream` 改为 `magpie-community/plugins`。
 
 ```bash
-set -eu
-branch=$(git branch --show-current)
-test -n "$branch"
-test "$branch" != main
-owner=$(gh api user --jq .login)
-push_url=$(git remote get-url --push --all origin)
-case "${push_url%.git}" in
-  "https://github.com/$owner/magpie"|"git@github.com:$owner/magpie") ;;
-  *) echo '请先核实 origin 是否为自己的 Magpie Fork' >&2; exit 1 ;;
-esac
-git push -u origin "HEAD:refs/heads/$branch"
-head_sha=$(git rev-parse HEAD)
-remote_sha=$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)
-test "$head_sha" = "$remote_sha"
-git merge-base upstream/main HEAD
-git rev-parse HEAD
+(
+  set -euo pipefail
+  upstream=yetone/magpie
+  owner=$(gh api user --jq .login)
+  fork="$owner/${upstream##*/}"
+  branch=$(git branch --show-current)
+  [[ $branch =~ ^[a-zA-Z0-9._/-]+$ && $branch != main ]] || {
+    echo '请确认当前在独立贡献分支，分支名仅含英文、数字及 . _ / -' >&2
+    exit 1
+  }
+  changes=$(git status --porcelain)
+  [[ -z $changes ]] || { echo '工作区还有改动' >&2; exit 1; }
+  source_repo=$(gh api "repos/$fork" --jq .source.full_name)
+  [[ $source_repo == "$upstream" ]] || { echo '请核对 Fork 来源' >&2; exit 1; }
+  head=$(git rev-parse HEAD)
+  base=$(git merge-base upstream/main HEAD)
+  [[ $head != "$base" ]] || { echo '没有待提交的差异' >&2; exit 1; }
+  remote=$(gh api "repos/$fork/git/ref/heads/$branch" --jq .object.sha)
+  [[ $head == "$remote" ]] || { echo '远端与本地 SHA 不同' >&2; exit 1; }
+  printf '提交  https://github.com/%s/commit/%s\n' "$fork" "$head"
+  printf '分支  https://github.com/%s/tree/%s\n' "$fork" "$branch"
+  printf '对比  https://github.com/%s/compare/%s...%s:%s\n' "$upstream" "$base" "$owner" "$branch"
+)
 ```
 
-从最后两行取得共同基线和完整提交 SHA。另行说明你实际跑过的基线。下面三种链接各有用途，替换尖括号里的内容。
+先打开对比页查看实际差异。固定提交用于复验，分支与上述对比页会随推送变化。共同祖先与实际运行测试的基线可能不同，分别说明。
 
-| 给维护者的链接 | 用途 | 格式 |
-| --- | --- | --- |
-| 固定提交 | 保存这次受审版本和测试结果 | `https://github.com/<owner>/magpie/commit/<head-sha>` |
-| 分支 | 拉取及后续更新 | `https://github.com/<owner>/magpie/tree/<branch>` |
-| 对比 | 查看分支相对指定基线的完整差异 | `https://github.com/yetone/magpie/compare/<base-sha>...<owner>:<branch>` |
+## 第一条投稿
 
-分支和上述对比链接会随推送变化。先检查维护者能打开链接，差异里只有预期文件。分支有多笔提交时，可额外提供用完整 head SHA 固定的对比页，打开核实后再贴。
+### 允许开 PR 时
 
-## 第一条留言
-
-优先沿用讨论语言。对方已了解问题时，删掉背景段。一条消息只请求对方做一件事。
-
-**已有 Issue 的中文回复**
+使用目标仓库的 PR 模板。若没有模板，可按下文组织。选择正确的上游仓库与 base 分支、个人 Fork 与 head 分支。确认尚无相同 PR，预览 Files changed 后再提交。
 
 ```markdown
-我在 <版本 / 平台> 复现了这个问题。执行 <动作> 后出现 <实际结果>，预期是 <结果>。
-原因在 <函数 / 状态转换>。补丁只在 <触发条件> 生效，<相邻情况> 仍保持原行为。
+## What changes
+<Who hits this, how to reproduce it and what changes for them.>
+<Which neighboring behavior and versions still work.>
 
-<测试名> 在旧版报 `<失败原文>`，修复后通过。<其他关键检查>，尚未验证 <具体环境>。
+## Verification
+- On <base>, <command> failed with <specific assertion>.
+- On <head>, the same command <result>.
+- <Control case and package checks, including failures>.
+- I could not verify <environment or dependency> because <reason>.
 
-[分支](分支地址) · [提交](提交地址) · [对比](对比地址)，基线 `<base>`。
-能否帮忙确认 <一个具体的行为或边界>？
+See <issue or review URL> for the original report.
 ```
 
-**英文 follow-up**
+### 已有 Issue 时
+
+下面依据 [is-pan 的公开投稿](https://github.com/yetone/magpie/issues/10913)压缩改写为中文，展示一条回复可以留下哪些信息。[完整案例](claude-signin.md)
+
+> 在无界面的 Linux 网关上，重新登录已保存的 Claude 账号后，先别手动刷新用量。Providers 已显示添加成功，同一行却仍提示需要登录。手动刷新会让现象消失。
+>
+> [补丁](https://github.com/is-pan/magpie/commit/a604335fd54fe3e6bc4eb064b03a932cce94f55e)只在凭据版本变化后清除旧错误，并阻止更早的请求把错误写回。重复导入同一凭据时保留原行为。
+>
+> 在 `a6d372943` 复现。修复后三项新测试在 macOS arm64 连跑五次通过，39 项相关测试的普通与竞态检查也都通过。[修复分支](https://github.com/is-pan/magpie/tree/fix/claude-signin-usage)
+
+若有待决定的边界，最后问一个具体问题。沿用讨论语言，删掉对方已经知道的背景。下面的英文模板适合补测。
 
 ```markdown
-Hi @yetone, I added the regression test from [your review](REVIEW_URL).
-The test covers <user action> and checks <observable result>.
+I added a regression test for [the case you described](REVIEW_URL).
+It exercises <action> and checks <outcome>.
 
-With <one deliberate change>, the existing tests still passed and the new one
-failed with `<assertion>`. I restored the original behavior and ran <checks and results>.
-I couldn't check <specific gap>.
+With <temporary change>, <what happened to the old and new tests>.
+After restoring the implementation, <commands and results>.
+I could not verify <specific item, if any>.
 
 [Commit](COMMIT_URL) · [Branch](BRANCH_URL) · [Compare](COMPARE_URL)
-Does this cover the case you had in mind?
 ```
-
-**尚无讨论时的 Discord 消息**
-
-> 在 <版本、平台> 上，按 <两三步复现>，我看到 <实际结果>。预期 <结果>，依据是 <文档或既有行为>。我能用 <最小样例> 稳定复现。想确认 <拟修复的边界> 是否符合预期。<已有补丁时附链接和最短验证结果。>
 
 ## 等待和回应评审
 
@@ -124,13 +140,11 @@ Does this cover the case you had in mind?
 | 已有等效修复 | 把自己的测试放到最新主线上验证。若已覆盖，简短确认。若仍有缺口，给出能区分两个版本的输入。 |
 | 因产品方向暂缓或拒绝 | 记录约束。只有出现能回答该约束的新事实才重新讨论。 |
 
-**修订后的短回复**
-
-> 已按你给的 <反例> 在 `<旧 SHA>` 复现，结果为 <旧结果>。更新到 `<新 SHA>`，本轮只改了 <具体变化>。新增的 <测试> 现在得到 <新结果>，<邻近情况> 仍通过。[本轮差异] · [完整提交]。还需确认 <有则写一项>。
+**回应反例时**，附上旧版的复现数字、本轮差异和新版本的结果。[#1318 的作者回复](https://github.com/yetone/magpie/pull/1318#issuecomment-6061888951)首先确认两个账号写了两次、阻塞超过两秒，再给修订 SHA，最后注明没能跑完的项目。
 
 ## 判断进度
 
-- **已提交**　个人 Fork 的分支和评论均可访问。
+- **已提交**　核对 PR 或留言链接和远端提交。只推送了 Fork 时，还需要让维护者知道补丁在哪里。
 - **已回复**　看清评论账号和原话。`merged onto main` 有时描述本地试合，[#1318 的评审](https://github.com/yetone/magpie/pull/1318#issuecomment-6063618070)同一段就写了暂缓。
 - **已采纳**　检查上游 `main` 中的实际代码与提交。cherry-pick 后 SHA 可能变化。查 Author、提交正文和 `Co-authored-by`，再对照维护者的话。[署名规则](https://github.com/yetone/magpie/blob/main/docs/contributors.md#credit-what-a-reporter-gave)
 - **已发布**　核对含修复的版本和可下载产物。收到实机验证邀请时，用该版本重跑最初的操作，回报平台、版本和实际结果。[维护者确认发布的示例](https://github.com/yetone/magpie/issues/10913#issuecomment-7890879757)
