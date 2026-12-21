@@ -67,4 +67,4 @@
 已授权的对外操作：无
 ```
 
-[返回首页](../README.md) · [用 Ante 验证提示词的思路](../docs/ante.md) · [投稿与跟进](../docs/submission.md)
+[返回首页](../README.md) · [看 is-pan 如何复现、修复和投稿](../docs/claude-signin.md) · [投稿与跟进](../docs/submission.md)

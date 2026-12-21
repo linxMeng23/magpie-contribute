@@ -4,7 +4,7 @@
 
 **第一次贡献，优先找维护者已经说清预期、最新主线仍有缺口、你能亲手复现的问题。** 把触发条件写进测试，再证明错误实现会让测试失败。投稿时给出一笔能单独取用的提交，让评审者拿到同一份代码就能重跑。
 
-[读评审案例](docs/reviews.md) · [复制 AI 提示词](prompts/contribute.md) · [写投稿与跟进](docs/submission.md) · [看 Ante 实例](docs/ante.md) · [核对样本](evidence/README.md)
+[读评审案例](docs/reviews.md) · [复制 AI 提示词](prompts/contribute.md) · [写投稿与跟进](docs/submission.md) · [看已采纳的修复](docs/claude-signin.md) · [核对样本](evidence/README.md)
 
 > 社区独立整理 · 2026-12-21 核对。文中“维护者回复”指 GitHub 上 `yetone` 账号发布的评论。项目在 [LESSONS.md](https://github.com/yetone/magpie/blob/main/LESSONS.md) 中介绍了 AI 参与评审的方式。下文的选题顺序来自案例分析。
 
@@ -45,8 +45,8 @@
 
 近期检索到的 45 条正文含 “fix branch” 的 Issue 中，有 20 条收到了 `yetone` 账号的回复，其中 18 条来自同一位发帖者。这里能观察到评审怎样发生，样本过于集中，难以估计新手获回复的概率。[45 条记录](evidence/README.md#现在的-issue-投稿)
 
-## 一次真实投稿
+## 从 Fork 到发布 · is-pan 的登录状态修复
 
-[Ante 回归测试](docs/ante.md)只新增 26 行。把保存原配置的条件临时改成 `if true`，原有 13 项仍通过，新测试准确发现断开后供应商仍为 `magpie`。这里记录从选题到留言的全过程。核对时该投稿仍待上游回复。
+Claude 账号重新登录成功，界面却仍提示需要登录。贡献者 is-pan 对比两个 API 的返回值，定位到用量缓存保留了旧错误，再用三项测试覆盖重新登录、旧请求晚返回和额度保留。yetone 复验后保留贡献者署名，合入主线并发布 v0.1.6949。
 
-[原始评审](https://github.com/yetone/magpie/pull/1210#issuecomment-6056401515) · [实际提交](https://github.com/linxMeng23/magpie/commit/90c484f979cec75f8389ab6e6e0166c5dcf92ae5) · [投稿评论](https://github.com/yetone/magpie/issues/1179#issuecomment-7892327374)
+[案例拆解](docs/claude-signin.md) · [原始投稿](https://github.com/yetone/magpie/issues/10913) · [维护者回复](https://github.com/yetone/magpie/issues/10913#issuecomment-7890879757) · [上游提交](https://github.com/yetone/magpie/commit/172a0decf938b49634e2994b24096bf09a0a995d)

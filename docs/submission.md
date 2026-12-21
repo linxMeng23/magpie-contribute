@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [评审案例](reviews.md) · [AI 提示词](../prompts/contribute.md)
 
-维护者最容易回答的是一个具体问题。例如“这条测试能否覆盖你在 #1210 点出的保存条件？” 让对方第一屏就能看到触发动作、一个可重做的验证和一个固定提交。详细日志留在 commit 正文，公开内容先脱敏。
+维护者最容易回答的是一个具体问题。例如“重新导入同一份凭据时，之前的登录错误应该保留吗？” 让对方第一屏就能看到触发动作、一个可重做的验证和一个固定提交。详细日志留在 commit 正文，公开内容先脱敏。[登录状态修复案例](claude-signin.md)
 
 ## 先判断投稿位置
 
@@ -20,7 +20,7 @@ git remote -v
 git status --short --branch
 git fetch upstream main
 git log -5 --oneline upstream/main
-git log --oneline HEAD..upstream/main -- internal/agent/ante.go internal/agent/ante_test.go
+git log --oneline HEAD..upstream/main -- internal/provider/signin.go internal/provider/subscription_usage.go
 git diff --stat upstream/main...HEAD
 git diff --check upstream/main...HEAD
 git show --stat HEAD
@@ -48,7 +48,7 @@ Verified on <base SHA>, <OS/arch>, <toolchain>, isolated test environment.
 
 ## 推送和生成链接
 
-以下示例使用已登录的 GitHub CLI 核对个人 Fork 地址，适用于仓库名为 `magpie` 的 GitHub.com Fork。获准推送后使用。分支名新建时建议使用简短英文，例如 `test/ante-restore-after-picks`。如果远端已有同名分支，先核对其历史。
+以下示例使用已登录的 GitHub CLI 核对个人 Fork 地址，适用于仓库名为 `magpie` 的 GitHub.com Fork。获准推送后使用。分支名新建时建议使用简短英文，例如 `fix/claude-signin-usage`。如果远端已有同名分支，先核对其历史。
 
 ```bash
 set -eu
@@ -133,4 +133,4 @@ Does this cover the case you had in mind?
 - **已提交**　个人 Fork 的分支和评论均可访问。
 - **已回复**　看清评论账号和原话。`merged onto main` 有时描述本地试合，[#1318 的评审](https://github.com/yetone/magpie/pull/1318#issuecomment-6063618070)同一段就写了暂缓。
 - **已采纳**　检查上游 `main` 中的实际代码与提交。cherry-pick 后 SHA 可能变化。查 Author、提交正文和 `Co-authored-by`，再对照维护者的话。[署名规则](https://github.com/yetone/magpie/blob/main/docs/contributors.md#credit-what-a-reporter-gave)
-- **已发布**　核对含修复的版本和可下载产物。收到实机验证邀请时，用该版本重跑最初的操作，回报平台、版本和实际结果。[一次发布后的用户确认](https://github.com/yetone/magpie/issues/1179#issuecomment-6106535749)
+- **已发布**　核对含修复的版本和可下载产物。收到实机验证邀请时，用该版本重跑最初的操作，回报平台、版本和实际结果。[维护者确认发布的示例](https://github.com/yetone/magpie/issues/10913#issuecomment-7890879757)
